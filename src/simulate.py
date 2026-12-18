@@ -1,87 +1,90 @@
+import argparse
 import csv
 from pathlib import Path
 
-DATA_PATH = Path("data/smard_sample.csv")
-OUTPUT_DIR = Path("output")
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="GridShift AI load-shifting simulation"
+    )
+    parser.add_argument(
+        "--input",
+        default="data/smard_sample.csv",
+        help="Path to input CSV (default: data/smard_sample.csv)",
+    )
+    parser.add_argument(
+        "--shift-kw",
+        type=float,
+        default=80.0,
+        help="Load to shift in kW (default: 80.0)",
+    )
+    parser.add_argument(
+        "--shift-hours",
+        type=int,
+        default=2,
+        help="Number of peak/off-peak hours to shift (default: 2)",
+    )
+    return parser.parse_args()
 
 
-def load_series(path: Path) -> list[dict[str, float]]:
-    rows: list[dict[str, float]] = []
-    with path.open(newline="", encoding="utf-8") as f:
-        for row in csv.DictReader(f):
-            rows.append({
-                "hour": float(row["hour"]),
-                "price_eur_mwh": float(row["price_eur_mwh"]),
-                "load_kw": float(row["baseline_load_kw"]),
-            })
+def load_rows(csv_path: Path) -> list[tuple[float, float]]:
+    with csv_path.open(newline="", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        rows: list[tuple[float, float]] = []
+        for row in reader:
+            price = float(row["price_eur_mwh"])
+            load_kw = float(row["baseline_load_kw"])
+            rows.append((price, load_kw))
     return rows
 
 
-def simulate_shift(
-    rows: list[dict[str, float]],
-    shift_hours: int = 2,
-    shift_kw: float = 80.0,
-) -> dict[str, float]:
-    baseline_cost = sum(r["load_kw"] * (r["price_eur_mwh"] / 1000.0) for r in rows)
+def simulate(rows: list[tuple[float, float]], shift_kw: float, shift_hours: int) -> tuple[float, float]:
+    n = len(rows)
+    if n == 0:
+        raise ValueError("CSV contains no data rows.")
+    if shift_hours <= 0 or shift_kw <= 0:
+        baseline_cost = sum(p * l / 1000.0 for p, l in rows)
+        return baseline_cost, baseline_cost
 
-    indexed = list(enumerate(rows))
-    expensive_idx = [
-        idx for idx, _ in sorted(indexed, key=lambda item: item[1]["price_eur_mwh"], reverse=True)[:shift_hours]
-    ]
-    cheap_idx = [
-        idx for idx, _ in sorted(indexed, key=lambda item: item[1]["price_eur_mwh"])[:shift_hours]
-    ]
+    k = min(shift_hours, n // 2)
+    indexed_prices = sorted(range(n), key=lambda i: rows[i][0])
+    cheap_idx = set(indexed_prices[:k])
+    expensive_idx = set(indexed_prices[-k:])
 
-    shifted_loads = [r["load_kw"] for r in rows]
-    for idx in expensive_idx:
-        shifted_loads[idx] = max(0.0, shifted_loads[idx] - shift_kw)
-    for idx in cheap_idx:
-        shifted_loads[idx] += shift_kw
+    baseline_cost = 0.0
+    optimized_cost = 0.0
 
-    optimized_cost = sum(
-        shifted_loads[i] * (rows[i]["price_eur_mwh"] / 1000.0) for i in range(len(rows))
-    )
-    savings_eur = baseline_cost - optimized_cost
-    savings_pct = (savings_eur / baseline_cost * 100.0) if baseline_cost else 0.0
+    for i, (price, load_kw) in enumerate(rows):
+        opt_load = load_kw
+        if i in expensive_idx:
+            opt_load = max(0.0, load_kw - shift_kw)
+        elif i in cheap_idx:
+            opt_load = load_kw + shift_kw
 
-    return {
-        "baseline_cost_eur": baseline_cost,
-        "optimized_cost_eur": optimized_cost,
-        "savings_eur": savings_eur,
-        "savings_pct": savings_pct,
-    }
+        baseline_cost += price * (load_kw / 1000.0)
+        optimized_cost += price * (opt_load / 1000.0)
 
-
-def maybe_plot(rows: list[dict[str, float]]) -> None:
-    try:
-        import matplotlib.pyplot as plt
-    except ImportError:
-        print("Hinweis: matplotlib nicht installiert – überspringe Chart.")
-        return
-
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    hours = [r["hour"] for r in rows]
-    prices = [r["price_eur_mwh"] for r in rows]
-
-    plt.figure(figsize=(10, 4))
-    plt.plot(hours, prices, marker="o", linewidth=2)
-    plt.title("GridShift AI — Spot Price Curve (Sample)")
-    plt.xlabel("Hour of Day")
-    plt.ylabel("EUR / MWh")
-    plt.grid(True, alpha=0.3)
-    plt.tight_layout()
-    out_file = OUTPUT_DIR / "example_chart.png"
-    plt.savefig(out_file, dpi=150)
-    print(f"Chart gespeichert unter: {out_file}")
+    return baseline_cost, optimized_cost
 
 
 def main() -> None:
-    rows = load_series(DATA_PATH)
-    result = simulate_shift(rows, shift_hours=2, shift_kw=80.0)
-    print(f"Baseline-Kosten:   {result['baseline_cost_eur']:.2f} EUR")
-    print(f"Optimierte Kosten: {result['optimized_cost_eur']:.2f} EUR")
-    print(f"Ersparnis:         {result['savings_eur']:.2f} EUR ({result['savings_pct']:.2f}%)")
-    maybe_plot(rows)
+    args = parse_args()
+    csv_path = Path(args.input)
+    rows = load_rows(csv_path)
+
+    baseline_cost, optimized_cost = simulate(
+        rows=rows,
+        shift_kw=args.shift_kw,
+        shift_hours=args.shift_hours,
+    )
+    savings = baseline_cost - optimized_cost
+    savings_pct = (savings / baseline_cost * 100.0) if baseline_cost else 0.0
+
+    print(f"Input:             {csv_path}")
+    print(f"Shift-Profil:      {args.shift_kw:.1f} kW / {args.shift_hours} h")
+    print(f"Baseline-Kosten:   {baseline_cost:.2f} EUR")
+    print(f"Optimierte Kosten: {optimized_cost:.2f} EUR")
+    print(f"Ersparnis:         {savings:.2f} EUR ({savings_pct:.2f}%)")
 
 
 if __name__ == "__main__":
