@@ -1,6 +1,6 @@
 # GridShift AI — Lastverschiebungs-Simulator (Proof of Concept)
 
-CLI-Prototyp für Lastverschiebungs-Analysen (Load-Shifting) im KMU- und Industrieumfeld auf Basis von Marktpreis- und Lastprofilen (`price_eur_mwh`, `baseline_load_kw`). Er zeigt, wie sich Stromkosten verändern, wenn flexible Lasten — z. B. **80 kW über 2 Stunden** (Kühlung, Wärmepumpen, Speicher, Ladeinfrastruktur) — anhand realer SMARD-Großhandelspreise in günstigere Zeitfenster verschoben werden.
+CLI-Prototyp für Lastverschiebungs-Analysen (Load-Shifting) im KMU- und Industrieumfeld auf Basis von Marktpreis- und Lastprofilen (`price_eur_mwh`, `baseline_load_kw`). Das Repository simuliert, wie sich Stromkosten verändern, wenn flexible Lasten — zum Beispiel **80 kW über 2 Stunden** (Kühlung, Wärmepumpen, Speicher, Ladeinfrastruktur) — anhand realer SMARD-Großhandelspreise in günstigere Zeitfenster verschoben werden.
 
 > **Status: Proof of Concept (PoC)** — Reproduzierbarer Technik- und Wertnachweis für Partner, Pilotkunden und Investoren. Kein Live-System, kein EMS/ERP-Produkt und keine Freigabe für den unbeaufsichtigten Anlagenbetrieb.
 
@@ -11,23 +11,20 @@ CLI-Prototyp für Lastverschiebungs-Analysen (Load-Shifting) im KMU- und Industr
 3. [Projektstruktur](#projektstruktur)
 4. [Validierter Beispiel-Lauf (SMARD-CSV)](#validierter-beispiel-lauf-smard-csv)
 5. [In 60 Sekunden selbst testen](#in-60-sekunden-selbst-testen)
-6. [CLI-Optionen & eigene Szenarien](#cli-optionen--eigene-szenarien)
-7. [Aktuelle Grenzen (ehrlicher PoC-Stand)](#aktuelle-grenzen-ehrlicher-poc-stand)
-8. [Von GitHub zum Pilotkunden (Roadmap)](#von-github-zum-pilotkunden-roadmap)
 
 ## Warum dieses Repo existiert
 
-In Gesprächen mit Investoren und Geschäftsführern reicht eine Folie zu „KI im Strommarkt“ nicht aus. Entscheidend ist der Einstieg (Wedge): Belegt der Prototyp auf echten Preisdaten, dass Lastverschiebung messbar rechnet, Lücken sauber abfängt und auf komplexere Markt-/Tariflogik (Netzentgelte, Prognosen, Restriktionen) skalieren kann?
+Dieses Repository belegt den technischen Kern unserer These: Ob Lastverschiebung auf echten Großhandelspreisen reproduzierbar rechnet, fehlende Werte sauber abfängt und mit Tests abgesichert ist, bevor wir in Live-Anbindungen, Tarifmodelle und Hardware-Integration investieren.
 
-* Reproduzierbarkeit: Identische CLI-Läufe und automatisierte Tests (`pytest` für Parsing, Fehlerfälle und Kostenlogik)
+* Reproduzierbarkeit: Nachvollziehbare CLI-Läufe und automatisierte Tests (`pytest`)
 * Saubere Trennung: Import (`src/importers.py`), Simulation (`src/simulate.py`) und Tests (`tests/`)
 * Datenfluss: `CSV / SMARD-Export` → `Importer` → `Load-Shift-Simulator` → `summary.json / timeseries.csv / Chart`
 
 ## Für wen es gedacht ist
 
-* Unternehmer & Betriebsleiter: Bewerten den finanziellen Hebel vor Hardware- oder Vertragsänderungen; Einstieg über einen 14-Tage-Shadow-Check mit anonymisiertem Lastgang
-* Investoren & Advisors: Prüfen technische Umsetzungsstärke, Datenqualität und den Weg vom CSV-Wedge zum Moat (Mehrtages-Optimierung, Tarif-/Anlagenmodelle)
-* Engineering- & Startup-Teams: Schlanke Basis für eigene Importer, Strategien und Kundenreports
+* Investoren & Advisors: Prüfen technische Umsetzungsstärke, Datenqualität und den Weg vom CSV-Wedge zur Mehrtages- und Tarifoptimierung
+* Unternehmer & Betriebsleiter: Bewerten den finanziellen Hebel vor Hardware- oder Vertragsänderungen (Ziel: 14-Tage-Shadow-Check mit anonymisiertem Lastgang)
+* Engineering-Teams: Schlanke Ausgangsbasis für eigene Importer, Strategien und Reports
 
 ## Projektstruktur
 
@@ -48,8 +45,6 @@ Referenzlauf auf echten SMARD-Großhandelspreisen (Semikolon, europäisches Dezi
 | Baseline-Kosten | `8.990,18 EUR` | Ausgangskosten im Lauf |
 | Optimierte Kosten | `8.966,32 EUR` | Nach Verschiebung |
 | Ersparnis | `23,86 EUR` (`0,27 %`) | Hängt stark von Spread & Horizont ab |
-
-Artefakte: `output/example_chart.png`, `output/timeseries.csv`, `output/summary.json` (bei Bedarf per Markdown-Bild einbetten, sobald im Repo getrackt).
 
 ## In 60 Sekunden selbst testen
 
