@@ -67,9 +67,13 @@ def simulate(rows: list[tuple[float, float]], shift_kw: float, shift_hours: int)
     return baseline_cost, optimized_cost
 
 
-def main() -> None:
+ def main() -> None:
     args = parse_args()
     csv_path = Path(args.input)
+    if not csv_path.exists():
+        raise SystemExit(f"Fehler: Datei nicht gefunden: {csv_path}")
+    if args.shift_kw < 0 or args.shift_hours < 0:
+        raise SystemExit("Fehler: --shift-kw und --shift-hours dürfen nicht negativ sein.")
     rows = load_rows(csv_path)
 
     baseline_cost, optimized_cost = simulate(
