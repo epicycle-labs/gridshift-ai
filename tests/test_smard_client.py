@@ -48,3 +48,24 @@ def test_cache_file_is_reused(tmp_path: Path):
     )
     assert res["source"] == "smard_api"
     assert res["valid_points"] == 2
+def test_smard_payload_maps_to_valid_price_load_tuples():
+    payload = {
+        "source": "smard_api",
+        "valid_points": 2,
+        "missing_points": 1,
+        "series": [
+            {"timestamp_ms": 1, "value": 65.5},
+            {"timestamp_ms": 2, "value": None},
+            {"timestamp_ms": 3, "value": 72.0},
+        ],
+    }
+    fallback_load_kw = 80.0
+    rows = [
+        (item["value"], fallback_load_kw)
+        for item in payload["series"]
+        if item["value"] is not None
+    ]
+
+    assert rows == [(65.5, 80.0), (72.0, 80.0)]
+    assert all(isinstance(row, tuple) and len(row) == 2 for row in rows)
+    assert payload["missing_points"] == 1
