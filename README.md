@@ -1,7 +1,4 @@
-python3 - <<'EOF'
-from pathlib import Path
-
-content = """# GridShift AI
+# GridShift AI
 
 CLI-Prototyp für Lastverschiebungs-Analysen (Load-Shifting) im KMU-Umfeld auf Basis von Preis- und Lastprofilen (`price_eur_mwh`, `baseline_load_kw`).
 
