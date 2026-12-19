@@ -138,18 +138,38 @@ def simulate_series(
    
 def main() -> None:
     args = parse_args()
-    csv_path = Path(args.input)
-    if not csv_path.exists():
-        raise SystemExit(f"Fehler: Datei nicht gefunden: {csv_path}")
-    if args.shift_kw < 0 or args.shift_hours < 0:
-        raise SystemExit("Fehler: --shift-kw und --shift-hours dürfen nicht negativ sein.")
-    rows, detected_fmt = load_rows(
-    csv_path,
-    fmt=args.format,
-    delimiter=args.delimiter,
-    fallback_load_kw=args.fallback_load_kw,
-    allow_missing_price=args.allow_missing_price,
-)
+    source_label = str(args.input)
+    missing_points = 0
+    valid_points = 0
+
+    if args.smard_filter_id is not None:
+        payload = fetch_series_with_cache(
+            filter_id=args.smard_filter_id,
+            region="DE",
+            resolution="hour",
+            max_age_seconds=args.cache_ttl_seconds,
+            fallback_csv=Path(args.input) if args.input else None,
+        )
+        source_label = payload["source"]
+        missing_points = payload["missing_points"]
+        valid_points = payload["valid_points"]
+        rows = [
+            (item["timestamp_ms"], item["value"], args.fallback_load_kw)
+            for item in payload["series"]
+            if item["value"] is not None
+        ]
+    else:
+        csv_path = Path(args.input)
+        if not csv_path.exists():
+            raise SystemExit(f"Fehler: Datei nicht gefunden: {csv_path}")
+        rows, _detected_fmt = load_rows(
+            csv_path,
+            fmt=args.format,
+            delimiter=args.delimiter,
+            fallback_load_kw=args.fallback_load_kw,
+            allow_missing_price=args.allow_missing_price,
+        )
+        valid_points = len(rows)
     baseline_cost, optimized_cost = simulate(
         rows=rows,
         shift_kw=args.shift_kw,
@@ -157,8 +177,8 @@ def main() -> None:
     )
     savings = baseline_cost - optimized_cost
     savings_pct = (savings / baseline_cost * 100.0) if baseline_cost else 0.0
-
-    print(f"Input:            {csv_path}")
+    print(f"Quelle: {source_label} (gültig: {valid_points}, Lücken: {missing_points})")
+    print(f"Input:            {source_label}")
     print(f"Shift-Profil:     {args.shift_kw:.1f} kW / {args.shift_hours} h")
     print(f"Baseline-Kosten:  {baseline_cost:.2f} EUR")
     print(f"Optimierte Kosten:{optimized_cost:.2f} EUR")
@@ -168,7 +188,7 @@ def main() -> None:
         json_path = Path(args.export_json)
         json_path.parent.mkdir(parents=True, exist_ok=True)
         payload = {
-            "input": str(csv_path),
+            "input": strstr(source_label),
             "shift_kw": args.shift_kw,
             "shift_hours": args.shift_hours,
             "baseline_cost_eur": round(baseline_cost, 4),
