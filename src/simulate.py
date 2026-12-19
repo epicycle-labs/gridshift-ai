@@ -53,15 +53,22 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def load_rows(csv_path: Path) -> list[tuple[float, float]]:
-    with csv_path.open(newline="", encoding="utf-8") as f:
-        reader = csv.DictReader(f)
-        rows: list[tuple[float, float]] = []
-        for row in reader:
-            price = float(row["price_eur_mwh"])
-            load_kw = float(row["baseline_load_kw"])
-            rows.append((price, load_kw))
-    return rows
+def load_rows(
+    csv_path: Path,
+    fmt: str = "auto",
+    delimiter: str | None = None,
+    fallback_load_kw: float = 200.0,
+    allow_missing_price: bool = False,
+) -> tuple[list[tuple[float, float]], str]:
+    records, detected_fmt = load_market_records(
+        csv_path=csv_path,
+        fmt=fmt,
+        delimiter=delimiter,
+        fallback_load_kw=fallback_load_kw,
+        allow_missing_price=allow_missing_price,
+    )
+    rows = [(rec.price_eur_mwh, rec.baseline_load_kw) for rec in records]
+    return rows, detected_fmt
 
 
 def simulate(rows: list[tuple[float, float]], shift_kw: float, shift_hours: int) -> tuple[float, float]:
@@ -127,6 +134,8 @@ def simulate_series(
     return baseline_cost, optimized_cost, series
 
 
+
+   
 def main() -> None:
     args = parse_args()
     csv_path = Path(args.input)
@@ -134,8 +143,13 @@ def main() -> None:
         raise SystemExit(f"Fehler: Datei nicht gefunden: {csv_path}")
     if args.shift_kw < 0 or args.shift_hours < 0:
         raise SystemExit("Fehler: --shift-kw und --shift-hours dürfen nicht negativ sein.")
-    rows = load_rows(csv_path)
-
+    rows, detected_fmt = load_rows(
+    csv_path,
+    fmt=args.format,
+    delimiter=args.delimiter,
+    fallback_load_kw=args.fallback_load_kw,
+    allow_missing_price=args.allow_missing_price,
+)
     baseline_cost, optimized_cost = simulate(
         rows=rows,
         shift_kw=args.shift_kw,
