@@ -35,6 +35,11 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Optional path to export hourly CSV (e.g. output/timeseries.csv)",
     )
+    parser.add_argument(
+        "--chart",
+        default=None,
+        help="Optional path to save load-profile PNG chart (e.g. output/example_chart.png)",
+    )
     return parser.parse_args()
 
 
@@ -164,6 +169,47 @@ def main() -> None:
             for hour, (price, base_kw, opt_kw) in enumerate(series):
                 writer.writerow([hour, price, base_kw, opt_kw])
         print(f"CSV-Export:       {csv_out}")
+
+    if args.chart:
+        try:
+            import matplotlib.pyplot as plt
+        except ModuleNotFoundError as exc:
+            raise SystemExit(
+                "Fehler: matplotlib ist nicht installiert. Bitte mit 'python3 -m pip install matplotlib' nachinstallieren."
+            ) from exc
+
+        _, _, series = simulate_series(
+            rows=rows,
+            shift_kw=args.shift_kw,
+            shift_hours=args.shift_hours,
+        )
+        hours = list(range(len(series)))
+        prices = [s[0] for s in series]
+        base_kw = [s[1] for s in series]
+        opt_kw = [s[2] for s in series]
+
+        fig, (ax_load, ax_price) = plt.subplots(
+            2, 1, sharex=True, figsize=(10, 6), gridspec_kw={"height_ratios": [2, 1]}
+        )
+        ax_load.plot(hours, base_kw, label="Baseline (kW)", linewidth=2)
+        ax_load.plot(hours, opt_kw, label="Optimiert (kW)", linewidth=2, linestyle="--")
+        ax_load.set_ylabel("Last (kW)")
+        ax_load.set_title("GridShift AI – Lastverschiebung & Spotpreis")
+        ax_load.legend(loc="best")
+        ax_load.grid(True, alpha=0.3)
+
+        ax_price.plot(hours, prices, color="tab:orange", label="Preis (EUR/MWh)", linewidth=1.8)
+        ax_price.set_xlabel("Stunde")
+        ax_price.set_ylabel("EUR/MWh")
+        ax_price.legend(loc="best")
+        ax_price.grid(True, alpha=0.3)
+
+        chart_path = Path(args.chart)
+        chart_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.tight_layout()
+        fig.savefig(chart_path, dpi=150)
+        plt.close(fig)
+        print(f"Chart-Export:     {chart_path}")
 
 if __name__ == "__main__":
     main()
