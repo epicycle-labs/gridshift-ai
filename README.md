@@ -67,3 +67,22 @@ PYTHONPATH=. python3 src/simulate.py \
 
 ```
   Kontakt & Pilotanfragen: epicycle.labs@gmail.com · LinkedIn: in Prüfung (Verifizierung läuft) 
+## Demo & CLI-Nutzung
+
+GridShift AI simuliert Lastverschiebungen (aktuell modelliert mit 80 kW / 2 h) gegen Marktpreisdaten aus der SMARD-API (inkl. Cache in `.cache/`) oder über einen lokalen CSV-Fallback.
+
+### Ein-Befehl-Demo
+- **CSV-Fallback (reproduzierbar / Offline):**
+  `PYTHONPATH=. python3 src/simulate.py --input data/smard_sample.csv --fallback-load-kw 80.0`
+- **Live-SMARD mit Cache:**
+  `PYTHONPATH=. python3 src/simulate.py --input data/smard_sample.csv --smard-filter-id 4169 --fallback-load-kw 80.0`
+
+### Wichtige Optionen & Verhalten
+- `--smard-filter-id`: Aktiviert den SMARD-Abruf (z. B. `4169`).
+- `--cache-ttl-seconds`: Steuert die Gültigkeit der Cache-Dateien in `.cache/`.
+- `--fallback-load-kw`: Standardlast (`load_kw`), wenn kein eigenes Lastprofil vorliegt.
+- **Datenlücken (`missing_points`)**: Aktueller Default ist **Drop** – fehlende Werte werden gezählt und herausgefiltert, statt Preise zu interpolieren (im SMARD-Sample traten 24 Lücken auf). Ein umschaltbares Flag (`--missing-strategy`) liegt auf der Roadmap.
+
+### Outputs & Tests
+- Artefakte unter `output/`: `summary.json`, `timeseries.csv` und `example_chart.png`.
+- Tests ausführen: `PYTHONPATH=. python3 -m pytest -v`
