@@ -3,3 +3,4 @@ output/
 __pycache__/
 *.py[cod]
 data/Gro_handelspreise_*.csv
+.cache/
