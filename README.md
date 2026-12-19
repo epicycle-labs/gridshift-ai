@@ -52,7 +52,7 @@ Zeitraum & Spread: 09.12.2026 00:00–20.12.2026 00:00 (240 gültige Stundenwert
 ## In 60 Sekunden selbst testen
 
 ```bash
-git clone [https://github.com/epicycle-labs/gridshift-ai.git](https://github.com/epicycle-labs/gridshift-ai.git)
+
 cd gridshift-ai
 python3 -m pip install -r requirements.txt
 PYTHONPATH=. python3 -m pytest -v
@@ -65,4 +65,5 @@ PYTHONPATH=. python3 src/simulate.py \
   --allow-missing-price \
   --chart output/example_chart.png
 
-  Kontakt & Pilotanfragen: epicycle.labs@gmail.com · LinkedIn: in Prüfung (Verifizierung läuft) · 
+```
+  Kontakt & Pilotanfragen: epicycle.labs@gmail.com · LinkedIn: in Prüfung (Verifizierung läuft) 
