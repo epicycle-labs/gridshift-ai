@@ -1,4 +1,7 @@
-# GridShift AI
+python3 - <<'EOF'
+from pathlib import Path
+
+content = """# GridShift AI
 
 CLI-Prototyp für Lastverschiebungs-Analysen (Load-Shifting) im KMU-Umfeld auf Basis von Preis- und Lastprofilen (`price_eur_mwh`, `baseline_load_kw`).
 
@@ -6,10 +9,10 @@ CLI-Prototyp für Lastverschiebungs-Analysen (Load-Shifting) im KMU-Umfeld auf B
 
 - `data/` – Eingabedaten (z. B. `data/smard_sample.csv`)
 - `src/` – Simulations- und CLI-Logik (`src/simulate.py`)
-- `output/` – Ausgaben und Reports (aktuell noch ungenutzt)
+- `output/` – Exportierte Reports, Zeitreihen und Charts
+- `requirements.txt` – Python-Abhängigkeiten (u. a. `matplotlib`)
 
-## Nutzung (CLI)
+## Installation
 
 ```bash
-python3 src/simulate.py
-python3 src/simulate.py --input data/smard_sample.csv --shift-kw 150 --shift-hours 3
+python3 -m pip install -r requirements.txt
