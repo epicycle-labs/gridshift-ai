@@ -46,6 +46,9 @@ Referenzlauf auf echten SMARD-Großhandelspreisen (Semikolon, europäisches Dezi
 | Optimierte Kosten | `8.966,32 EUR` | Nach Verschiebung |
 | Ersparnis | `23,86 EUR` (`0,27 %`) | Hängt stark von Spread & Horizont ab |
 
+Zeitraum & Spread: 09.12.2026 00:00–20.12.2026 00:00 (240 gültige Stundenwerte, SMARD-Export mit `-`-Lücken am Ende) · Preis-Spread: 105,96–256,98 EUR/MWh (Ø 173,73 EUR/MWh)
+
+![Beispiel-Lauf GridShift AI](output/example_chart.png)
 ## In 60 Sekunden selbst testen
 
 ```bash
@@ -61,3 +64,5 @@ PYTHONPATH=. python3 src/simulate.py \
   --fallback-load-kw 200.0 \
   --allow-missing-price \
   --chart output/example_chart.png
+
+  Kontakt & Pilotanfragen: epicycle.labs@gmail.com · LinkedIn: in Prüfung (Verifizierung läuft) · 
