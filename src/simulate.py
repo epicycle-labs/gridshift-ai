@@ -68,28 +68,27 @@ def simulate(rows: list[tuple[float, float]], shift_kw: float, shift_hours: int)
 
 
 def main() -> None:
-args = parse_args()
-csv_path = Path(args.input)
-if not csv_path.exists():
-raise SystemExit(f"Fehler: Datei nicht gefunden: {csv_path}")
-if args.shift_kw < 0 or args.shift_hours < 0:
-raise SystemExit("Fehler: --shift-kw und --shift-hours dürfen nicht negativ sein.")
-rows = load_rows(csv_path)
+    args = parse_args()
+    csv_path = Path(args.input)
+    if not csv_path.exists():
+        raise SystemExit(f"Fehler: Datei nicht gefunden: {csv_path}")
+    if args.shift_kw < 0 or args.shift_hours < 0:
+        raise SystemExit("Fehler: --shift-kw und --shift-hours dürfen nicht negativ sein.")
+    rows = load_rows(csv_path)
 
-   baseline_cost, optimized_cost = simulate(
-       rows=rows,
-       shift_kw=args.shift_kw,
-       shift_hours=args.shift_hours,
-   )
-   savings = baseline_cost - optimized_cost
-   savings_pct = (savings / baseline_cost * 100.0) if baseline_cost else 0.0
+    baseline_cost, optimized_cost = simulate(
+        rows=rows,
+        shift_kw=args.shift_kw,
+        shift_hours=args.shift_hours,
+    )
+    savings = baseline_cost - optimized_cost
+    savings_pct = (savings / baseline_cost * 100.0) if baseline_cost else 0.0
 
-   print(f"Input:             {csv_path}")
-   print(f"Shift-Profil:      {args.shift_kw:.1f} kW / {args.shift_hours} h")
-   print(f"Baseline-Kosten:   {baseline_cost:.2f} EUR")
-   print(f"Optimierte Kosten: {optimized_cost:.2f} EUR")
-   print(f"Ersparnis:         {savings:.2f} EUR ({savings_pct:.2f}%)")
-
+    print(f"Input:            {csv_path}")
+    print(f"Shift-Profil:     {args.shift_kw:.1f} kW / {args.shift_hours} h")
+    print(f"Baseline-Kosten:  {baseline_cost:.2f} EUR")
+    print(f"Optimierte Kosten:{optimized_cost:.2f} EUR")
+    print(f"Ersparnis:        {savings:.2f} EUR ({savings_pct:.2f}%)")
 
 if __name__ == "__main__":
-   main()
+    main()
