@@ -2,6 +2,12 @@ import argparse
 import csv
 import json
 from pathlib import Path
+try:
+    from src.importers import load_market_records
+except ModuleNotFoundError:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from src.importers import load_market_records
 
 
 def parse_args() -> argparse.Namespace:
@@ -40,6 +46,10 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="Optional path to save load-profile PNG chart (e.g. output/example_chart.png)",
     )
+    parser.add_argument("--format", default="auto", choices=["auto", "simple", "smard", "epex"], help="Eingabeformat der CSV-Datei")
+    parser.add_argument("--delimiter", default=None, help="Optionales CSV-Trennzeichen (z. B. ; oder ,)")
+    parser.add_argument("--fallback-load-kw", type=float, default=200.0, help="Ersatzwert für Last (kW), falls Spalte fehlt")
+    parser.add_argument("--allow-missing-price", action="store_true", help="Fehlende Preise durch Vorwert ersetzen")
     return parser.parse_args()
 
 
