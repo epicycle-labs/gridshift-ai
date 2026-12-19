@@ -1,5 +1,6 @@
 import argparse
 import csv
+import json
 from pathlib import Path
 
 
@@ -23,6 +24,16 @@ def parse_args() -> argparse.Namespace:
         type=int,
         default=2,
         help="Number of peak/off-peak hours to shift (default: 2)",
+    )
+    parser.add_argument(
+        "--export-json",
+        default=None,
+        help="Optional path to export summary JSON (e.g. output/summary.json)",
+    )
+    parser.add_argument(
+        "--export-csv",
+        default=None,
+        help="Optional path to export hourly CSV (e.g. output/timeseries.csv)",
     )
     return parser.parse_args()
 
@@ -67,6 +78,40 @@ def simulate(rows: list[tuple[float, float]], shift_kw: float, shift_hours: int)
     return baseline_cost, optimized_cost
 
 
+def simulate_series(
+    rows: list[tuple[float, float]], shift_kw: float, shift_hours: int
+) -> tuple[float, float, list[tuple[float, float, float]]]:
+    n = len(rows)
+    if n == 0:
+        raise ValueError("CSV contains no data rows.")
+    if shift_hours <= 0 or shift_kw <= 0:
+        baseline_cost = sum(p * l / 1000.0 for p, l in rows)
+        series = [(p, l, l) for p, l in rows]
+        return baseline_cost, baseline_cost, series
+
+    k = min(shift_hours, n // 2)
+    indexed_prices = sorted(range(n), key=lambda i: rows[i][0])
+    cheap_idx = set(indexed_prices[:k])
+    expensive_idx = set(indexed_prices[-k:])
+
+    baseline_cost = 0.0
+    optimized_cost = 0.0
+    series: list[tuple[float, float, float]] = []
+
+    for i, (price, load_kw) in enumerate(rows):
+        opt_load = load_kw
+        if i in expensive_idx:
+            opt_load = max(0.0, load_kw - shift_kw)
+        elif i in cheap_idx:
+            opt_load = load_kw + shift_kw
+
+        baseline_cost += price * (load_kw / 1000.0)
+        optimized_cost += price * (opt_load / 1000.0)
+        series.append((price, load_kw, opt_load))
+
+    return baseline_cost, optimized_cost, series
+
+
 def main() -> None:
     args = parse_args()
     csv_path = Path(args.input)
@@ -89,6 +134,36 @@ def main() -> None:
     print(f"Baseline-Kosten:  {baseline_cost:.2f} EUR")
     print(f"Optimierte Kosten:{optimized_cost:.2f} EUR")
     print(f"Ersparnis:        {savings:.2f} EUR ({savings_pct:.2f}%)")
+
+    if args.export_json:
+        json_path = Path(args.export_json)
+        json_path.parent.mkdir(parents=True, exist_ok=True)
+        payload = {
+            "input": str(csv_path),
+            "shift_kw": args.shift_kw,
+            "shift_hours": args.shift_hours,
+            "baseline_cost_eur": round(baseline_cost, 4),
+            "optimized_cost_eur": round(optimized_cost, 4),
+            "savings_eur": round(savings, 4),
+            "savings_pct": round(savings_pct, 4),
+        }
+        json_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+        print(f"JSON-Export:      {json_path}")
+
+    if args.export_csv:
+        _, _, series = simulate_series(
+            rows=rows,
+            shift_kw=args.shift_kw,
+            shift_hours=args.shift_hours,
+        )
+        csv_out = Path(args.export_csv)
+        csv_out.parent.mkdir(parents=True, exist_ok=True)
+        with csv_out.open("w", newline="", encoding="utf-8") as f:
+            writer = csv.writer(f)
+            writer.writerow(["hour", "price_eur_mwh", "baseline_load_kw", "optimized_load_kw"])
+            for hour, (price, base_kw, opt_kw) in enumerate(series):
+                writer.writerow([hour, price, base_kw, opt_kw])
+        print(f"CSV-Export:       {csv_out}")
 
 if __name__ == "__main__":
     main()
