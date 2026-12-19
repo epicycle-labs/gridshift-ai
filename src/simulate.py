@@ -140,6 +140,10 @@ def simulate_series(
 
    
 def main() -> None:
+    try:
+        from src.smard_client import fetch_series_with_cache
+    except ImportError:
+        from smard_client import fetch_series_with_cache
     args = parse_args()
     source_label = str(args.input)
     missing_points = 0
