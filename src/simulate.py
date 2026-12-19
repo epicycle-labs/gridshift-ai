@@ -166,7 +166,6 @@ def main() -> None:
       if item["value"] is not None
   ]
             
-        ]
     else:
         csv_path = Path(args.input)
         if not csv_path.exists():
