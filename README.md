@@ -64,3 +64,25 @@ PYTHONPATH=. python3 src/simulate.py \
   --fallback-load-kw 200.0 \
   --allow-missing-price \
   --chart output/example_chart.png
+## CLI-Optionen & eigene Szenarien
+
+* `--format {auto,simple,smard,epex}` — Wählt das Eingabeformat oder nutzt die automatische Erkennung (Standard: `auto`).
+* `--delimiter DELIM` — Legt das Trennzeichen fest (z. B. `;` für SMARD-Exporte oder `,`).
+* `--fallback-load-kw KW` — Ersatz-Grundlast, wenn kein eigenes Lastprofil übergeben wird (Standard: `200.0`).
+* `--allow-missing-price` — Erlaubt fehlende Marktpreise (z. B. `-`) mit Forward-Fill statt sofortigem Abbruch.
+* Für die exakten Shift-, Export- und Chart-Flags im aktuellen Stand immer `python3 src/simulate.py --help` ausführen.
+
+## Aktuelle Grenzen (ehrlicher PoC-Stand)
+
+* **Keine Live-API:** Aktuell werden lokale CSV-Dateien verarbeitet; ein automatischer Live-Abruf über die SMARD-API ist noch nicht integriert.
+* **Keine echte Zähler-Historie im Standardlauf:** Ohne Kunden-Lastprofil greift die Fallback-Last.
+* **Keine 15-Minuten-Aggregation:** Viertelstündliche Werte werden noch nicht automatisch auf Stundenwerte verdichtet.
+* **Keine DST-/Zeitzonen-Auflösung:** Sommer-/Winterzeit-Übergänge und Zeitzonen-Sonderfälle sind nicht ausmodelliert.
+* **Keine Markt- & Anlagen-Vollständigkeit:** Ramp-Limits, Rebound-Effekte, Mindestlaufzeiten, Netzentgelte, Steuern, Umlagen und SLAs fehlen noch.
+
+## Von GitHub zum Pilotkunden (Roadmap)
+
+1. **Live-Marktdaten:** Direkter SMARD-API-Client mit Caching, Retry-Logik und CSV-Fallback.
+2. **Reale Last- & Tarifmodelle:** Anbindung von Kunden-Zählerdaten sowie realistischeren Preisbestandteilen.
+3. **Demo- & Reporting-Schicht:** Standardisierte Kundenreports und optionales Web-/Pitch-Frontend für Live-Demos.
+4. **Produktivbetrieb:** Eigenes Deployment außerhalb von GitHub inkl. Auth, Monitoring, Audit-Logs und ERP-/EMS-Integration.
