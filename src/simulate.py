@@ -8,6 +8,7 @@ except ModuleNotFoundError:
     import sys
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from src.importers import load_market_records
+    from src.smard_client import fetch_series_with_cache
 
 
 def parse_args() -> argparse.Namespace:
@@ -50,6 +51,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--delimiter", default=None, help="Optionales CSV-Trennzeichen (z. B. ; oder ,)")
     parser.add_argument("--fallback-load-kw", type=float, default=200.0, help="Ersatzwert für Last (kW), falls Spalte fehlt")
     parser.add_argument("--allow-missing-price", action="store_true", help="Fehlende Preise durch Vorwert ersetzen")
+    parser.add_argument("--smard-filter-id", type=int, default=None, help="Optional SMARD filter ID (z.B. 4169)")
+    parser.add_argument("--cache-ttl-seconds", type=int, default=3600, help="Cache-Gültigkeit in Sekunden")
     return parser.parse_args()
 
 
