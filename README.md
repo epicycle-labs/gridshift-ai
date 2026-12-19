@@ -1,29 +1,66 @@
-# GridShift AI
+# GridShift AI — Lastverschiebungs-Simulator (Proof of Concept)
 
-CLI-Prototyp für Lastverschiebungs-Analysen (Load-Shifting) im KMU-Umfeld auf Basis von Preis- und Lastprofilen (`price_eur_mwh`, `baseline_load_kw`).
+CLI-Prototyp für Lastverschiebungs-Analysen (Load-Shifting) im KMU- und Industrieumfeld auf Basis von Marktpreis- und Lastprofilen (`price_eur_mwh`, `baseline_load_kw`). Das Repository simuliert, wie sich Stromkosten verändern, wenn flexible Lasten — zum Beispiel **80 kW über 2 Stunden** — anhand realer SMARD-Großhandelspreise in günstigere Zeitfenster verschoben werden.
+
+> **Status: Proof of Concept (PoC) / Referenz-Prototyp**  
+> Dieses Repository dient als reproduzierbarer Technik- und Wertnachweis für Partner, Pilotkunden und Investoren. Es ist **kein Live-System**, **kein ERP-/EMS-Produkt** und nicht für den dauerhaften, unbeaufsichtigten Produktionsbetrieb auf GitHub gedacht.
+
+## Inhaltsverzeichnis
+
+1. [Warum dieses Repo existiert](#warum-dieses-repo-existiert)
+2. [Für wen es gedacht ist](#für-wen-es-gedacht-ist)
+3. [Projektstruktur](#projektstruktur)
+4. [Validierter Beispiel-Lauf (SMARD-CSV)](#validierter-beispiel-lauf-smard-csv)
+5. [In 60 Sekunden selbst testen](#in-60-sekunden-selbst-testen)
+6. [CLI-Optionen & eigene Szenarien](#cli-optionen--eigene-szenarien)
+7. [Aktuelle Grenzen (ehrlicher PoC-Stand)](#aktuelle-grenzen-ehrlicher-poc-stand)
+8. [Von GitHub zum Pilotkunden (Roadmap)](#von-github-zum-pilotkunden-roadmap)
+
+## Warum dieses Repo existiert
+
+In Gesprächen mit Unternehmern, Betriebsleiten und Investoren reicht eine Folie über „KI im Strommarkt“ selten aus. Entscheidend ist die Frage, ob eine Idee auf echten Preisdaten reproduzierbar rechnet, fehlende Werte sauber behandelt und mit Tests abgesichert ist.
+
+* **Reproduzierbarkeit:** Gleiche Eingaben, nachvollziehbare CLI-Parameter und automatisierte Tests (`pytest`).
+* **Saubere Trennung:** Datenimport (`src/importers.py`), Simulation (`src/simulate.py`) und Testsuite (`tests/`) sind voneinander getrennt.
+* **Klare Einordnung:** Zeigt sowohl den rechnerischen Hebel als auch offen, was für einen echten Rollout noch fehlt.
+
+## Für wen es gedacht ist
+
+* **Unternehmer & KMU:** Macht den finanziellen Hebel schwankender Strompreise sichtbar, bevor Hardware, Steuerung oder Lieferantenverträge geändert werden.
+* **Investoren & Advisors:** Belegt technische Umsetzungsstärke, Datenqualität-Denken und ein realistisches Verständnis für Energie-Edge-Cases.
+* **Engineering- & Startup-Teams:** Bietet eine schlanke Ausgangsbasis zum Klonen, Erweitern und Testen eigener Importer oder Strategien.
 
 ## Projektstruktur
 
-- `data/` – Eingabedaten (z. B. `data/smard_sample.csv`)
-- `src/` – Simulations- und CLI-Logik (`src/simulate.py`)
-- `output/` – Exportierte Reports, Zeitreihen und Charts
-- `requirements.txt` – Python-Abhängigkeiten (u. a. `matplotlib`)
+* `data/` — Eingabedaten (z. B. `data/smard_sample.csv`; große SMARD-Exporte sind über `.gitignore` ausgeschlossen)
+* `src/` — Importer-, Simulations- und CLI-Logik (`src/importers.py`, `src/simulate.py`)
+* `tests/` — Unit-Tests für Importer und Fehlerfälle (`pytest`)
+* `output/` — Exportierte Artefakte wie Charts (`example_chart.png`), Zeitreihen (`timeseries.csv`) und Kennzahlen (`summary.json`)
+* `requirements.txt` — Python-Abhängigkeiten (u. a. `matplotlib`)
 
-## Installation
+## Validierter Beispiel-Lauf (SMARD-CSV)
+
+Der aktuelle Referenzlauf basiert auf echten SMARD-Großhandelspreisen (Semikolon-Trennzeichen, europäisches Dezimalformat, Forward-Fill bei `-`-Lücken).
+
+* **Szenario:** `80.0 kW / 2 h` Lastverschiebung
+* **Grundlast-Modell:** Fallback-Last von `200.0 kW`, sofern kein eigenes Zählerprofil vorliegt
+* **Baseline-Kosten:** `8.990,18 EUR`
+* **Optimierte Kosten:** `8.966,32 EUR`
+* **Ersparnis:** `23,86 EUR` (`0,27 %`)
+* **Artefakte:** `output/example_chart.png`, `output/timeseries.csv`, `output/summary.json`
+
+## In 60 Sekunden selbst testen
 
 ```bash
+git clone [https://github.com/epicycle-labs/gridshift-ai.git](https://github.com/epicycle-labs/gridshift-ai.git)
+cd gridshift-ai
 python3 -m pip install -r requirements.txt
-## CSV-Import & CLI-Optionen
+PYTHONPATH=. python3 -m pytest -v
 
-- `--format {auto,simple,smard,epex}` (Standard: `auto`)
-- `--delimiter DELIM` (z. B. `;` oder `,`)
-- `--fallback-load-kw KW` (Standard: `200.0`)
-- `--allow-missing-price` (Vorwert bei fehlenden Preisen)
-
-### Aktuelle Grenzen
-- Keine automatische 15-Minuten-Aggregation auf Stundenwerte
-- Keine DST-/Zeitzonen-Auflösung
-- Keine Zeitfenster, Ramp-Limits oder Rebound-Effekte im Modell
-
-### Tests
-`PYTHONPATH=. python3 -m pytest -v`
+PYTHONPATH=. python3 src/simulate.py \
+  --input data/smard_sample.csv \
+  --format auto \
+  --delimiter ";" \
+  --fallback-load-kw 200.0 \
+  --allow-missing-price \
+  --chart output/example_chart.png
