@@ -161,9 +161,11 @@ def main() -> None:
         missing_points = payload["missing_points"]
         valid_points = payload["valid_points"]
         rows = [
-            (item["timestamp_ms"], item["value"], args.fallback_load_kw)
-            for item in payload["series"]
-            if item["value"] is not None
+      (item["value"], args.fallback_load_kw)
+      for item in payload["series"]
+      if item["value"] is not None
+  ]
+            
         ]
     else:
         csv_path = Path(args.input)
