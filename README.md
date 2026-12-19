@@ -52,7 +52,7 @@ Der aktuelle Referenzlauf basiert auf echten SMARD-Großhandelspreisen (Semikolo
 ## In 60 Sekunden selbst testen
 
 ```bash
-git clone [https://github.com/epicycle-labs/gridshift-ai.git](https://github.com/epicycle-labs/gridshift-ai.git)
+git clone https://github.com/epicycle-labs/gridshift-ai.git
 cd gridshift-ai
 python3 -m pip install -r requirements.txt
 PYTHONPATH=. python3 -m pytest -v
